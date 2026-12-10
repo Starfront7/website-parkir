@@ -1,0 +1,108 @@
+PANDUAN FITUR BARU & KEAMANAN - Aplikasi Parkir
+================================================
+
+LANGKAH PASANG
+1. Ganti isi folder project dengan isi zip ini (database tetap pakai user root XAMPP seperti sekarang).
+2. Kolom/tabel tambahan (pembayaran) DIBUAT OTOMATIS saat halaman pertama dibuka
+   (aman dijalankan berulang; transaksi lama dianggap lunas tunai).
+   Instal baru dari nol: import database.sql (tidak lagi memakai DROP DATABASE).
+3. Pastikan extension=zip aktif di php.ini (untuk Export Excel) lalu restart Apache.
+
+FITUR
+- QRIS + Tunai: setelah kendaraan keluar, petugas diarahkan ke halaman Pembayaran.
+  Tunai: isi uang diterima (kembalian otomatis). QRIS: QR dinamis dengan nominal otomatis,
+  lalu petugas memastikan dana masuk dan mengisi nomor referensi (tidak boleh dipakai dua kali).
+  Isi QRIS_STATIC_PAYLOAD di config/koneksi.php dengan QRIS STATIS merchant Anda.
+  Catatan: tanpa payment gateway, pelunasan QRIS dikonfirmasi manual oleh petugas.
+  Setelah konfirmasi, muncul panel "Pembayaran Diterima" di kanan atas + bunyi "ting" (WebAudio).
+  Bila browser memblokir suara otomatis, bunyi diputar saat klik/ketik pertama di halaman.
+- Owner: Export Excel (.xlsx) rekap per periode (Ringkasan, Rekap Harian, Rincian) + kartu Tunai/QRIS.
+
+PETA PARKIR REAL-TIME PER LANTAI (menu "Peta Parkir", petugas & admin)
+- Admin mengisi kolom "Lantai" pada menu Area Parkir. Area dengan lantai yang sama tampil dalam satu tab.
+- Setiap area digambar sebagai deretan slot 1..kapasitas: hijau = kosong, kuning = motor, biru = mobil, ungu = lainnya.
+- Peta diperbarui otomatis tiap 5 detik (berhenti saat tab disembunyikan; tidak memperpanjang sesi 30 menit).
+- Petugas klik slot kosong -> form Kendaraan Masuk terisi slot itu. Klik slot terisi -> detail + tombol Proses keluar.
+  Tanpa memilih slot, kendaraan otomatis ditempatkan di slot kosong pertama. Slot bebas lagi saat kendaraan keluar.
+- Kotak "Cari plat di peta" menyorot slot kendaraan dan pindah ke lantai yang tepat.
+- Karcis/struk mencetak lokasi (lantai + nomor slot). Data lama (tanpa slot) otomatis diberi slot saat peta dibuka.
+- Kolom baru dibuat otomatis (tb_area_parkir.lantai, tb_transaksi.no_slot) seperti fitur pembayaran.
+
+reCAPTCHA ADAPTIF (login)
+- Captcha TIDAK tampil untuk pengunjung biasa. Per IP, captcha diwajibkan bila 10x salah login ATAU 10x membuka/
+  refresh halaman login dalam 1 jam. Setelah captcha berhasil, IP itu bebas captcha 24 jam. Setelah 24 jam, captcha
+  muncul lagi sampai diselesaikan. Angka-angka diatur di config/koneksi.php (CAPTCHA_*).
+- Tabel tb_captcha_state dibuat otomatis. Captcha baru berfungsi setelah kedua kunci reCAPTCHA diisi (lihat bawah).
+
+reCAPTCHA LOGIN
+- Daftar di https://www.google.com/recaptcha/admin (reCAPTCHA v2 "Saya bukan robot").
+- Isi RECAPTCHA_SITE_KEY dan RECAPTCHA_SECRET_KEY di config/koneksi.php.
+- Google hanya menerima nama domain atau "localhost", bukan alamat IP (mis. 172.x.x.x).
+- Server butuh internet untuk memverifikasi; jika Google tidak terjangkau, login DITOLAK (fail-closed).
+- Selama kunci kosong, captcha belum aktif (login tetap dilindungi pembatas percobaan).
+
+PERBAIKAN KEAMANAN
+- Header keamanan lengkap, X-Frame-Options tidak dobel, CSP, cookie sesi HttpOnly/SameSite.
+- Sesi berakhir otomatis 30 menit tidak aktif; akun yang dinonaktifkan/diturunkan role-nya langsung berlaku.
+- Pembatas login per IP & per akun, anti user-enumeration, CSRF semua form, prepared statement.
+- File berbahaya dihapus: uji.php (membocorkan daftar user), auth.php dan index lama yang rusak ($conn).
+- .htaccess: blok .sql/.txt/.md/folder includes/config/database/Dokumentasi, tanpa listing direktori.
+- Password minimal 8 karakter (maks 72); username dibatasi karakter; batas panjang semua input.
+- Mode debug mati: error teknis tidak tampil ke pengunjung.
+
+YANG TETAP HARUS ANDA LAKUKAN
+- Ganti password akun bawaan (admin123 / petugas123 / owner123).
+- Beri password pada MySQL root dan tutup port 3306/445 dari jaringan (bind-address=127.0.0.1).
+- Pasang HTTPS lalu set FORCE_HTTPS = true. ServerTokens Prod + expose_php=Off untuk sembunyikan versi.
+
+
+VERSI 4 - RIWAYAT, PENDAPATAN, CCTV
+===================================
+PASANG: timpa isi folder project, buka halaman apa saja. Tabel tb_cctv dibuat otomatis (instal baru: import database.sql).
+
+RIWAYAT PETUGAS
+- Kolom "Pembayaran": Lunas (hijau, plus metode & waktu bayar), Belum bayar (merah, ada tombol Bayar), Masih parkir (kuning).
+- Kartu di atas tabel = ringkasan + filter cepat. Centang "Semua tanggal" untuk melihat tagihan belum bayar dari hari-hari lain.
+
+DASHBOARD PENDAPATAN OWNER (menu "Pendapatan Harian"; versi 7 hari juga tampil di Dashboard owner)
+- Pendapatan = transaksi LUNAS, dihitung pada tanggal pembayaran. Tagihan belum bayar ditampilkan terpisah.
+- Angka "Pendapatan hari ini" di Dashboard (semua role) kini memakai dasar yang sama (lunas), bukan lagi semua yang keluar.
+- Rekap Transaksi lama tidak berubah (dasar: tanggal keluar).
+
+CCTV ONLINE (menu "CCTV Online" untuk Petugas & Admin; Admin juga punya "Pengaturan CCTV")
+- Bawaan 3 kamera SIMULASI (Gerbang Masuk, Gerbang Keluar, Area Parkir; jumlah mobil di Kamera 3 mengikuti data hunian asli).
+  Kamera simulasi diberi label SIMULASI agar tidak tertukar dengan kamera sungguhan.
+- Ganti ke kamera asli: Admin > Pengaturan CCTV > tempel URL atau seluruh kode <iframe>, pilih mode (atau Otomatis), simpan.
+  Mode: iframe/embed (YouTube dll.), gambar/MJPEG (snapshot dimuat ulang tiap 3 detik), HLS (.m3u8), MP4/WebM.
+- HLS di Chrome/Firefox/Edge butuh file hls.min.js di folder assets/ (Safari/iOS langsung jalan).
+- Keamanan: hanya http/https; domain stream otomatis diizinkan di CSP hanya pada halaman CCTV; iframe di-sandbox.
+- Penyedia yang melarang ditanam (X-Frame-Options/CSP frame-ancestors) tidak akan tampil di iframe; pakai link embed resminya.
+
+
+VERSI 5 - SUARA & KAMERA ASLI
+=============================
+PASANG: timpa isi folder project, lalu buka halaman apa saja (tabel tb_suara dibuat otomatis; instal baru: import database.sql).
+Pastikan folder uploads/suara bisa ditulis oleh web server (di XAMPP biasanya otomatis).
+
+SUARA & SPEAKER (halaman CCTV Online untuk Petugas & Admin, dikelola Admin di Pengaturan CCTV > Suara & speaker)
+- 2 suara bawaan (disintesis, bebas hak cipta): "Musik Santai" dan "Suasana Parkiran". Tidak bisa dihapus, tapi bisa disembunyikan.
+- Admin bisa mengunggah musik sendiri (MP3 / OGG / WAV / M4A, maks 8 MB, maks 20 lagu). Berkas disimpan di uploads/suara
+  dengan nama acak, folder terkunci .htaccess, diputar lewat petugas/suara_file.php (wajib login).
+- Pemutar: putar/jeda, pilih lagu, volume, mode (ulangi satu lagu / berurutan / sekali), Pilih speaker, Tes suara.
+  Pengaturannya diingat di browser yang dipakai.
+- Pilih speaker memakai fitur browser (Chrome / Edge) dan butuh https:// atau localhost. Selain itu, atur speaker bawaan
+  di sistem (Pengaturan Suara Windows / Android).
+- Tombol "Suara" pada kamera: kamera asli bertipe HLS/MP4 = suara dari kamera; kamera simulasi = suara gerbang & mesin.
+  Satu kamera bersuara pada satu waktu. Kamera tipe iframe (mis. YouTube) memakai tombol suara di pemutarnya sendiri.
+- Browser melarang suara otomatis: petugas menekan Putar sekali. Musik berhenti kalau halaman CCTV ditutup.
+- File admin/.htaccess melonggarkan batas upload folder admin menjadi 12 MB (batas global 1 MB di .htaccess utama).
+  Bila hosting membatasi, cek upload_max_filesize & post_max_size di php.ini.
+
+KAMERA ASLI (Pengaturan CCTV > Kamera asli)
+- Browser tidak bisa memutar rtsp:// langsung. Kamera/DVR/NVR perlu gateway di komputer server: go2rtc (disarankan) atau MediaMTX.
+- Pembuat URL: isi alamat gateway, nama stream, cara tampil, (opsional) alamat RTSP kamera -> menghasilkan URL untuk ditempel,
+  tombol "Isi ke Kamera 1/2/3", dan isi file konfigurasi gateway. Diproses di browser; RTSP/password tidak dikirim ke server.
+- Cara tampil: Pemutar siap pakai (WebRTC/MSE, mode iframe, tanpa tambahan) | MJPEG (go2rtc) | HLS (butuh assets/hls.min.js di
+  Chrome/Firefox/Edge).
+- Keamanan: jangan buka port gateway ke internet tanpa proteksi. Akses dari LAN/VPN, atau beri alamat HTTPS publik yang dilindungi login.
+- Stream dimuat oleh browser petugas, jadi alamat LAN (192.168.x.x) hanya tampil di perangkat dalam jaringan itu.

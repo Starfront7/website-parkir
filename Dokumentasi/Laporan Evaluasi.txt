@@ -1,0 +1,11 @@
+Laporan evaluasi singkat
+1. Fitur yang sudah berjalan dengan baik
+Aplikasi Parkir sudah memiliki fitur login admin dan petugas, pengelolaan data pengguna, kendaraan, tarif, dan area parkir. Petugas dapat mencatat kendaraan masuk dan keluar, menghitung biaya parkir berdasarkan durasi, serta melihat riwayat transaksi dan mencetak struk. Admin dapat memantau transaksi dan melihat rekap data parkir. Fitur tersebut perlu dipastikan kembali melalui pengujian langsung.
+2. Bug yang belum diperbaiki
+Masih perlu dilakukan pengujian untuk memastikan semua fitur berjalan dengan baik. Bug yang perlu diperiksa antara lain pencatatan log yang berulang saat halaman struk di-refresh, kesalahan perhitungan biaya parkir, serta ketidaksesuaian jumlah kendaraan terisi pada area parkir. Jika terjadi, masalah tersebut dapat menyebabkan laporan aktivitas ganda, biaya tidak akurat, dan data kapasitas parkir yang salah.
+3. Rencana pengembangan berikutnya
+- Ekspor laporan ke Excel/PDF, agar data transaksi mudah disimpan, dicetak, dan dijadikan laporan.
+- Penambahan tarif maksimal harian, agar biaya parkir lebih sesuai dengan aturan yang berlaku.
+- Karcis dengan QR code, agar data transaksi dapat dicari dan diverifikasi dengan lebih cepat.
+- Peningkatan keamanan login, untuk melindungi akun dan membatasi akses sesuai peran pengguna.
+- Dashboard statistik, agar admin dapat melihat jumlah kendaraan, pendapatan, dan penggunaan area parkir secara lebih mudah.
